@@ -17,6 +17,12 @@
 
 Python 3 · Flask · SQLite · APScheduler · Waitress · Chart.js
 
+## 页面预览
+
+![登录页面](docs/screenshots/login.png)
+
+![订单大厅](docs/screenshots/order-hall.png)
+
 ## 项目结构
 
 ```text
