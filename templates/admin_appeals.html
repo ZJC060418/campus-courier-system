@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}取消接单申诉{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>取消接单申诉</h1>
+  <a class="btn" href="/admin">← 返回管理端</a>
+</div>
+<p class="muted">代取方以「驿站客观限制」取消接单时提交的申诉。审核通过则<b>免扣信用分</b>，驳回则正常扣除 10 分。</p>
+{% if not appeals %}<div class="empty">暂无申诉</div>{% endif %}
+<table class="table">
+  <tr><th>代取方</th><th>订单号</th><th>原因</th><th>凭证</th><th>状态</th><th>提交时间</th><th>处理</th></tr>
+  {% for a in appeals %}
+  <tr>
+    <td>{{ a.courier_name }}</td>
+    <td class="mono"><a href="/order/{{ a.order_id }}">{{ a.order_no }}</a></td>
+    <td>{{ '驿站客观限制（已关门 / 取件码失效等）' if a.reason == 'restricted' else a.reason or '—' }}</td>
+    <td>{% if a.evidence %}<a href="/uploads/{{ a.evidence }}" target="_blank">查看凭证</a>{% else %}—{% endif %}</td>
+    <td><span class="badge status">{{ {'pending':'待审核','approved':'已通过','rejected':'已驳回'}[a.status] }}</span></td>
+    <td>{{ a.created_at | dt }}</td>
+    <td>
+      {% if a.status == 'pending' %}
+      <form method="post" action="/admin/appeals/{{ a.id }}/review" class="inline-form">
+        <button class="btn small" name="decision" value="approve" type="submit">通过·免扣分</button>
+        <button class="btn small danger" name="decision" value="reject" type="submit">驳回·扣分</button>
+      </form>
+      {% else %}
+        <span class="muted">{{ a.admin_result }}</span>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% include "_pager.html" %}
+{% endblock %}

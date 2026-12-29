@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}我的信用{% endblock %}
+{% block content %}
+<div class="page-head"><h1>我的信用</h1></div>
+<div class="card">
+  <div class="credit-big">
+    <div>
+      <div class="score-num">{{ u.credit_score }}</div>
+      <div class="muted">当前信用分（初始 100）</div>
+    </div>
+    <div class="kv">
+      <div><b>姓名</b>{{ u.name }}</div>
+      <div><b>学号</b>{{ u.student_id }}</div>
+      <div><b>邮箱</b>{{ u.email }}</div>
+      <div><b>手机号</b>{{ u.phone or '未填写' }}</div>
+      <div><b>信用等级</b>{{ LEVEL_CN[credit_level(u.credit_score)] }}</div>
+      {% if u.restricted_until and u.restricted_until > now_ts() %}
+        <div><b>⚠ 限制接单</b>至 {{ u.restricted_until | dt }}</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>信用变动记录</h3>
+  {% if not logs %}<div class="empty">暂无记录</div>{% endif %}
+  <table class="table">
+    <tr><th>变动</th><th>前</th><th>后</th><th>类型</th><th>原因</th><th>时间</th></tr>
+    {% for l in logs %}
+    <tr>
+      <td class="{{ 'pos' if l.change > 0 else 'neg' }}">{{ '+' if l.change > 0 else '' }}{{ l.change }}</td>
+      <td>{{ l.before }}</td>
+      <td>{{ l.after }}</td>
+      <td>{{ l.category or '其他' }}</td>
+      <td>{{ l.reason }}</td>
+      <td>{{ l.created_at | dt }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

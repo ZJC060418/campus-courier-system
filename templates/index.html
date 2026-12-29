@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}订单大厅{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>订单大厅</h1>
+  {% if u %}
+    <p class="muted">为你个性化排序（站点偏好 × 履约率 × 新鲜度），信用 {{ u.credit_score }} 分 · {{ LEVEL_CN[credit_level(u.credit_score)] }}</p>
+  {% else %}
+    <p class="muted">登录后按你的接单偏好智能排序</p>
+  {% endif %}
+</div>
+
+<form class="filter" method="get">
+  <select name="station">
+    <option value="">全部站点</option>
+    {% for s in stations %}
+      <option value="{{ s.id }}" {% if station == s.id|string %}selected{% endif %}>{{ s.name }}</option>
+    {% endfor %}
+  </select>
+  <input type="text" name="q" placeholder="搜索物品 / 备注 / 订单号" value="{{ keyword }}">
+  <select name="sort">
+    <option value="">默认排序</option>
+    <option value="reward_desc" {% if sort == 'reward_desc' %}selected{% endif %}>赏金从高到低</option>
+    <option value="reward_asc" {% if sort == 'reward_asc' %}selected{% endif %}>赏金从低到高</option>
+    <option value="newest" {% if sort == 'newest' %}selected{% endif %}>最新发布</option>
+  </select>
+  <input type="number" name="min_reward" min="0" step="0.5" placeholder="最低赏金" value="{{ min_reward }}">
+  <input type="number" name="max_reward" min="0" step="0.5" placeholder="最高赏金" value="{{ max_reward }}">
+  <label class="check"><input type="checkbox" name="urgent" value="1" {% if urgent_only %}checked{% endif %}> 只看紧急</label>
+  <button class="btn" type="submit">筛选</button>
+  {% if station or keyword or sort or urgent_only or min_reward or max_reward %}
+    <a class="btn ghost" href="/">清除</a>
+  {% endif %}
+</form>
+
+{% if not orders %}
+  <div class="empty">当前没有待接订单，去发布一单吧～</div>
+{% endif %}
+
+<div class="grid">
+  {% for o in orders %}
+  <div class="card">
+    <div class="card-head">
+      <span class="mono">{{ o.order_no }}</span>
+      {% if o.urgent %}<span class="badge urgent">紧急</span>{% endif %}
+      {% if o.matched %}<span class="badge matched">常去站点</span>{% endif %}
+      <span class="reward">¥{{ o.reward }}</span>
+    </div>
+    <div class="card-body">
+      <p><b>{{ o.item or '（未写物品）' }}</b></p>
+      {% if o.description %}<p class="muted">{{ o.description }}</p>{% endif %}
+      <div class="meta">
+        <span>📍 {{ o.station_name }}</span>
+        <span>🕒 {{ o.created_at | dt }}</span>
+        {% if o.score is defined %}<span class="score">推荐分 {{ o.score }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="card-actions">
+      <a class="btn" href="/order/{{ o.id }}">详情</a>
+      {% if u and u.id != o.publisher_id %}
+        <form method="post" action="/order/{{ o.id }}/accept">
+          <button class="btn primary" type="submit">接单</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include "_pager.html" %}
+{% endblock %}

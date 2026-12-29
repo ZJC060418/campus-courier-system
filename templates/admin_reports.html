@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}举报审核{% endblock %}
+{% block content %}
+<div class="page-head"><h1>举报审核</h1></div>
+{% if not reports %}<div class="empty">暂无举报</div>{% endif %}
+<table class="table">
+  <tr><th>订单号</th><th>举报人</th><th>被举报(发布者)</th><th>类型</th><th>原因</th><th>凭证</th><th>状态</th><th>操作</th></tr>
+  {% for r in reports %}
+  <tr>
+    <td class="mono">{{ r.order_no }}</td>
+    <td>{{ r.reporter }}</td>
+    <td>{{ r.target }}</td>
+    <td>{% if r.report_type == 'unpaid' %}<span class="badge urgent">未付款</span>{% else %}其他{% endif %}</td>
+    <td>{{ r.reason }}</td>
+    <td>{% if r.evidence %}<a href="/uploads/{{ r.evidence }}" target="_blank">查看截图</a>{% else %}—{% endif %}</td>
+    <td><span class="badge status">{{ r.status }}</span></td>
+    <td>
+      {% if r.status == 'pending' %}
+      <form method="post" action="/admin/reports/{{ r.id }}/review" class="inline-form">
+        <button class="btn small danger" name="decision" value="confirm" type="submit">成立·下架</button>
+        <button class="btn small" name="decision" value="reject" type="submit">驳回</button>
+      </form>
+      {% else %}
+        <span class="muted">{{ r.admin_result }}</span>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% include "_pager.html" %}
+{% endblock %}

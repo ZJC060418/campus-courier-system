@@ -1,0 +1,11 @@
+{% if pages and pages > 1 %}
+<div class="pager">
+  <span class="muted">共 {{ total }} 条 · 第 {{ page }}/{{ pages }} 页</span>
+  <div class="pager-links">
+    {% if page > 1 %}<a class="btn small" href="{{ paginate_url(1) }}">首页</a>{% endif %}
+    {% if page > 1 %}<a class="btn small" href="{{ paginate_url(page - 1) }}">上一页</a>{% endif %}
+    {% if page < pages %}<a class="btn small" href="{{ paginate_url(page + 1) }}">下一页</a>{% endif %}
+    {% if page < pages %}<a class="btn small" href="{{ paginate_url(pages) }}">末页</a>{% endif %}
+  </div>
+</div>
+{% endif %}

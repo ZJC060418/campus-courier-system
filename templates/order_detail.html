@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+{% block title %}订单详情{% endblock %}
+{% block content %}
+{% set reviewer_ids = o.reviews | map(attribute='reviewer_id') | list %}
+<div class="detail">
+  <div class="card">
+    <div class="card-head">
+      <span class="mono">{{ o.order_no }}</span>
+      <span class="badge status">{{ STATUS_CN[o.status] }}</span>
+      {% if o.urgent %}<span class="badge urgent">紧急</span>{% endif %}
+      <span class="reward">协商酬劳 ¥{{ o.reward }}</span>
+    </div>
+
+    <div class="kv">
+      <div><b>快递站点</b>{{ o.station.name if o.station else '未指定' }}</div>
+      <div><b>物品</b>{{ o.item or '未填写' }}</div>
+      <div><b>需求方</b><a href="/user/{{ o.publisher.id }}">{{ o.publisher.name }}</a>（{{ o.publisher.credit_score }}分）
+        {% if o.publisher_phone %}<span class="muted">📞 {{ o.publisher_phone }}</span>{% endif %}
+        {% if u and o.courier_id and u.id == o.courier_id and o.publisher.phone and o.publisher_phone != o.publisher.phone %}
+          <form method="post" action="/order/{{ o.id }}/reveal_phone/publisher" style="display:inline">
+            <button class="btn small" type="submit" onclick="return confirm('查看完整手机号将被记入审计日志，确认？')">查看完整号码</button>
+          </form>
+        {% endif %}
+      </div>
+      <div><b>代取方</b>{% if o.courier %}<a href="/user/{{ o.courier.id }}">{{ o.courier.name }}</a>（{{ o.courier.credit_score }}分）
+        {% if o.courier_phone %}<span class="muted">📞 {{ o.courier_phone }}</span>{% endif %}
+        {% if u and o.courier_id and u.id == o.publisher_id and o.courier.phone and o.courier_phone != o.courier.phone %}
+          <form method="post" action="/order/{{ o.id }}/reveal_phone/courier" style="display:inline">
+            <button class="btn small" type="submit" onclick="return confirm('查看完整手机号将被记入审计日志，确认？')">查看完整号码</button>
+          </form>
+        {% endif %}
+      {% else %}待接单{% endif %}</div>
+      <div><b>发布时间</b>{{ o.created_at | dt }}</div>
+      {% if o.expected_from %}<div><b>期望取件</b>{{ o.expected_from }}{% if o.expected_to %} ~ {{ o.expected_to }}{% endif %}</div>{% endif %}
+      {% if o.accepted_at %}<div><b>接单时间</b>{{ o.accepted_at | dt }}</div>{% endif %}
+      {% if o.completed_at %}<div><b>完成时间</b>{{ o.completed_at | dt }}</div>{% endif %}
+      {% if o.picked_at %}<div><b>取件时间</b>{{ o.picked_at | dt }}{% if o.pickup_note %} · 货架/柜号：{{ o.pickup_note }}{% endif %}{% if o.receipt_image %} · <a href="/uploads/{{ o.receipt_image }}" target="_blank">出库小票</a>{% endif %}</div>{% endif %}
+    </div>
+    <p class="desc">{{ o.description or '（无备注）' }}</p>
+
+    {% if u and o.courier_id == u.id and o.status == 'assigned' and o.pickup_code %}
+      <div class="pickup-code">🔑 取件码：<b>{{ o.pickup_code }}</b>（仅你可见，取件后自动隐藏）</div>
+    {% endif %}
+
+    <div class="actions">
+      {% if u %}
+        {% if u.id == o.publisher_id and o.status == 'pending' %}
+          <form method="post" action="/order/{{ o.id }}/cancel">
+            <button class="btn danger" type="submit" onclick="return confirm('确认撤回该需求？')">撤回需求</button>
+          </form>
+        {% endif %}
+        {% if u.id == o.publisher_id and o.status in ('expired', 'cancelled') %}
+          <form method="post" action="/order/{{ o.id }}/repost">
+            <button class="btn primary" type="submit" onclick="return confirm('将基于此单重新发布一条待接订单，确认？')">一键重发</button>
+          </form>
+        {% endif %}
+        {% if u.id == o.publisher_id and o.status == 'picked' %}
+          <form method="post" action="/order/{{ o.id }}/confirm">
+            <button class="btn primary" type="submit" onclick="return confirm('确认已收到包裹？确认后订单完成、可互评。')">确认收货</button>
+          </form>
+        {% endif %}
+        {% if u.id == o.courier_id and o.status == 'assigned' %}
+          <form method="post" action="/order/{{ o.id }}/pick" enctype="multipart/form-data" class="pick-form">
+            <label class="check">
+              <input type="checkbox" name="pickup_confirm" value="1" required>
+              本人使用自己的菜鸟身份码完成驿站自助出库（不使用、不收集他人身份码）
+            </label>
+            <input type="text" name="shelf" placeholder="货架/柜号（选填）：如 3-2-1108">
+            <input type="file" name="receipt_image" accept="image/*" title="出库小票（选填）">
+            <button class="btn primary" type="submit">已取件出库</button>
+          </form>
+          <form method="post" action="/order/{{ o.id }}/courier_cancel" enctype="multipart/form-data" class="pick-form">
+            <select name="reason" onchange="this.closest('form').querySelector('.appeal-ev').style.display = this.value === 'restricted' ? 'block' : 'none'">
+              <option value="normal">个人原因取消（扣 10 信用分）</option>
+              <option value="restricted">驿站客观限制（已关门 / 取件码失效等）→ 申诉免扣分</option>
+            </select>
+            <div class="appeal-ev" style="display:none">
+              <input type="file" name="evidence" accept="image/*" title="客观限制凭证截图">
+              <p class="muted">上传客观限制凭证截图（选填但有助于申诉通过），管理员审核通过则免扣分。</p>
+            </div>
+            <button class="btn danger" type="submit" onclick="return confirm('确认取消接单？')">取消接单</button>
+          </form>
+        {% endif %}
+        {% if u.id != o.publisher_id and o.status == 'pending' %}
+          <form method="post" action="/order/{{ o.id }}/accept">
+            <button class="btn primary" type="submit">接单</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  {% if u and u.id == o.courier_id and o.status == 'assigned' %}
+  <div class="card">
+    <h3>⏰ 延误报备</h3>
+    <p class="muted">路上有事耽误了？报备后取件时间顺延，顺延期内不会提醒、不扣分、不释放。</p>
+    <form method="post" action="/order/{{ o.id }}/report_delay" class="row">
+      <input type="text" name="reason" placeholder="原因，如：上课中，稍晚去取">
+      <input type="number" name="minutes" placeholder="顺延分钟（默认60）" min="1" max="120">
+      <button class="btn primary" type="submit">报备</button>
+    </form>
+    {% if o.report_count > 0 %}
+      <p class="muted">已报备 {{ o.report_count }} 次{% if o.extend_seconds %}，累计顺延 {{ (o.extend_seconds // 60) }} 分钟{% endif %}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if u and (u.id == o.publisher_id or u.id == o.courier_id) and o.status in ('assigned', 'picked') %}
+  <div class="card">
+    <h3>💬 订单沟通</h3>
+    <div class="chat-box">
+      {% for m in o.messages %}
+        <div class="chat-msg {{ 'me' if m.sender_id == u.id else '' }}">
+          <div class="chat-meta">{{ m.sender_name }} · {{ m.created_at | dt }}</div>
+          <div class="chat-body">{{ m.body }}</div>
+        </div>
+      {% else %}
+        <p class="muted">还没有消息，开始沟通吧～（仅交易双方可见）</p>
+      {% endfor %}
+    </div>
+    <form method="post" action="/order/{{ o.id }}/message" class="row">
+      <input type="text" name="body" placeholder="给 TA 留言（如送达地点、时间协调）" required maxlength="500">
+      <button class="btn primary" type="submit">发送</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if u and o.status == 'completed' and (u.id == o.publisher_id or u.id == o.courier_id) %}
+  <div class="card">
+    <h3>💰 款项结清凭证</h3>
+    <p class="muted">平台不收钱、不担保交易，酬劳由双方线下自行结算；截图仅作举报举证，平台不核验转账真假。双方各自确认即视为结清。</p>
+    <div class="kv inline">
+      <div><b>需求方转账</b>{{ '✅ 已确认' if o.settlement and o.settlement.payer_confirmed else '待确认' }}{% if o.settlement and o.settlement.payer_at %} · {{ o.settlement.payer_at | dt }}{% endif %}</div>
+      <div><b>代取方收款</b>{{ '✅ 已确认' if o.settlement and o.settlement.courier_confirmed else '待确认' }}{% if o.settlement and o.settlement.courier_at %} · {{ o.settlement.courier_at | dt }}{% endif %}</div>
+      {% if o.settlement and o.settlement.settled_at %}<div><b>结清时间</b>{{ o.settlement.settled_at | dt }}</div>{% endif %}
+    </div>
+    {% if not (o.settlement and o.settlement.settled_at) %}
+      {% if u.id == o.publisher_id and not (o.settlement and o.settlement.payer_confirmed) %}
+        <form method="post" action="/order/{{ o.id }}/settle" enctype="multipart/form-data" class="pick-form">
+          <input type="file" name="image" accept="image/*" title="转账截图（选填）">
+          <button class="btn primary" type="submit">我已转账</button>
+        </form>
+      {% endif %}
+      {% if u.id == o.courier_id and not (o.settlement and o.settlement.courier_confirmed) %}
+        <form method="post" action="/order/{{ o.id }}/settle" enctype="multipart/form-data" class="pick-form">
+          <input type="file" name="image" accept="image/*" title="收款截图（选填）">
+          <button class="btn primary" type="submit">我已收到酬劳</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if u and o.status == 'completed' and (u.id == o.publisher_id or u.id == o.courier_id) and u.id not in reviewer_ids %}
+    {% if o.can_review %}
+    <div class="card">
+      <h3>评价对方</h3>
+      <form method="post" action="/order/{{ o.id }}/review">
+        <label>评分</label>
+        <select name="rating" required>
+          <option value="5">5 星 · 很好</option>
+          <option value="4">4 星 · 不错</option>
+          <option value="3">3 星 · 一般</option>
+          <option value="2">2 星 · 较差</option>
+          <option value="1">1 星 · 很差</option>
+        </select>
+        <label>评价</label>
+        <textarea name="comment" rows="2" placeholder="一句话评价"></textarea>
+        <button class="btn primary" type="submit">提交评价</button>
+      </form>
+    </div>
+    {% else %}
+    <div class="card"><p class="muted">评价窗口（完成后 48 小时内）已关闭。</p></div>
+    {% endif %}
+  {% endif %}
+
+  {% if u and ((u.id != o.publisher_id and o.status == 'pending') or (u.id == o.courier_id and o.status == 'completed')) %}
+  <div class="card">
+    <h3>🚩 举报该订单</h3>
+    <form method="post" action="/order/{{ o.id }}/report" enctype="multipart/form-data">
+      <label>举报类型</label>
+      <select name="report_type">
+        {% if u.id == o.courier_id and o.status == 'completed' %}
+        <option value="unpaid">代取完成未付款</option>
+        {% endif %}
+        <option value="general">其他问题（虚假订单、信息不实等）</option>
+      </select>
+      <textarea name="reason" rows="2" placeholder="举报原因，请详细描述"></textarea>
+      <label>履约凭证（未付款举报必传；截图仅作举报举证，平台不核验真实性）</label>
+      <input type="file" name="evidence" accept="image/*">
+      <button class="btn danger" type="submit">提交举报</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if o.reviews %}
+  <div class="card">
+    <h3>评价记录</h3>
+    {% for r in o.reviews %}
+      <div class="review">
+        <span class="stars">{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</span>
+        <span>{{ r.comment or '（无文字）' }}</span>
+        <span class="muted">— {{ r.reviewer_name }} · {{ r.created_at | dt }}</span>
+        {% if u and u.role == 'admin' %}
+          <form method="post" action="/admin/reviews/{{ r.id }}/delete" style="display:inline">
+            <button class="btn small danger" type="submit" onclick="return confirm('删除该评价？此操作记入审计日志。')">删除</button>
+          </form>
+        {% endif %}
+        {% if u and u.id == r.reviewee_id and r.rating <= 2 %}
+          {% if r.appeal_status %}
+            <span class="badge status">{{ {'pending':'申诉审核中','approved':'申诉已通过','rejected':'申诉已驳回'}.get(r.appeal_status, r.appeal_status) }}</span>
+          {% else %}
+            <form method="post" action="/review/{{ r.id }}/appeal" class="appeal-form" style="display:inline">
+              <input type="text" name="reason" placeholder="申诉理由（如：评价与事实不符）" required maxlength="200">
+              <button class="btn small" type="submit">申诉该差评</button>
+            </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if o.logs %}
+  <div class="card">
+    <h3>状态留痕</h3>
+    <table class="table">
+      <tr><th>动作</th><th>说明</th><th>时间</th></tr>
+      {% for l in o.logs %}
+      <tr><td>{{ l.action }}</td><td>{{ l.detail }}</td><td>{{ l.created_at | dt }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <h3>⚠️ 平台免责声明</h3>
+    <p class="hint">
+      1. 出库：代取方使用<b>本人菜鸟身份码</b>在驿站自助出库，平台不收集、不存储任何人的菜鸟身份码；<br>
+      2. 实名：平台内为轻量实名（学号/手机号），驿站出库环节为驿站方实名，两层实名相互独立；<br>
+      3. 资金：平台不收钱、不担保交易，酬劳由双方线下自行结算，平台不担保包裹安全、不负责追回款项。
+    </p>
+  </div>
+</div>
+{% endblock %}

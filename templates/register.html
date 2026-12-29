@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}注册{% endblock %}
+{% block content %}
+<div class="auth-box">
+  <h1>注册（轻量实名）</h1>
+  <form method="post">
+    <label>学号（一人一号，不可改）</label>
+    <input type="text" name="student_id" value="{{ prefill.student_id }}" required>
+    <label>姓名</label>
+    <input type="text" name="name" value="{{ prefill.name }}" required>
+    <label>手机号（接单后对交易双方可见，用于联系）</label>
+    <input type="tel" name="phone" value="{{ prefill.phone }}" placeholder="11 位手机号" pattern="1[0-9]{10}" title="请输入 11 位手机号">
+    <label>校园邮箱</label>
+    <div class="row">
+      <input type="email" name="email" value="{{ prefill.email }}" placeholder="xxx@stu.edu.cn" required>
+      <button class="btn" type="submit" name="action" value="send_code" formnovalidate>发送验证码</button>
+    </div>
+    <label>邮箱验证码</label>
+    <input type="text" name="verify_code" placeholder="6 位验证码" required>
+    <label>密码</label>
+    <input type="password" name="password" required>
+    <label class="check">
+      <input type="checkbox" name="agree" value="1" required>
+      我已阅读并同意 <a href="/agreement" target="_blank">《用户互助协议》</a>（含平台不担保交易、不存储菜鸟身份码等条款）
+    </label>
+    <button class="btn primary full" type="submit" name="action" value="submit">注册</button>
+  </form>
+  <p class="hint">验证码会“发送”到校园邮箱（演示模式：验证码显示在上方提示里）</p>
+</div>
+{% endblock %}

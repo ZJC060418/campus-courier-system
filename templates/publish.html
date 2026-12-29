@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}发布需求{% endblock %}
+{% block content %}
+<div class="auth-box wide">
+  <h1>发布代取需求</h1>
+  <form method="post">
+    <label>快递站点</label>
+    <select name="station_id" required>
+      <option value="">请选择</option>
+      {% for s in stations %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+    </select>
+    <label>取件码（供代取方到驿站定位包裹，如 8-3-1010）</label>
+    <input type="text" name="pickup_code" placeholder="如 8-3-1010" required>
+    <label>要取的物品</label>
+    <input type="text" name="item" placeholder="例如：两件衣服 / 一个键盘 / 5 斤水果" required>
+    <label>协商酬劳（元）</label>
+    <input type="number" name="reward" step="0.5" min="0" value="3">
+    <div class="row">
+      <div>
+        <label>期望取件时间段（起，选填）</label>
+        <input type="time" name="expected_from">
+      </div>
+      <div>
+        <label>期望取件时间段（止，选填）</label>
+        <input type="time" name="expected_to">
+      </div>
+    </div>
+    <label>备注（送达地点 / 注意事项）</label>
+    <textarea name="description" rows="3" placeholder="送到哪、有什么注意事项（选填）"></textarea>
+    <label class="check"><input type="checkbox" name="urgent" value="1"> 标记为紧急单（加价优先）</label>
+    <button class="btn primary full" type="submit">发布</button>
+  </form>
+  <p class="hint">协商酬劳为双方约定金额，确认送达后线下结算（微信/支付宝），平台不收钱、不担保交易。</p>
+</div>
+{% endblock %}

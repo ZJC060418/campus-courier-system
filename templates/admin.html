@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}管理端{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>管理端 · 数据仪表盘</h1>
+  <div class="actions">
+    <a class="btn" href="/admin/reports">举报审核</a>
+    <a class="btn" href="/admin/appeals">取消接单申诉</a>
+    <a class="btn" href="/admin/review_appeals">差评申诉</a>
+    <a class="btn" href="/admin/users">用户信用</a>
+    <a class="btn" href="/admin/audit">审计日志</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat"><div class="num">{{ stats.today }}</div><div class="lbl">今日订单</div></div>
+  <div class="stat"><div class="num">{{ stats.completion_rate }}%</div><div class="lbl">完成率</div></div>
+  <div class="stat"><div class="num">{{ stats.timeout_rate }}%</div><div class="lbl">超时率</div></div>
+  <div class="stat"><div class="num">{{ stats.violation }}</div><div class="lbl">违约订单</div></div>
+</div>
+
+<div class="grid two">
+  <div class="card">
+    <h3>各快递点订单量</h3>
+    <canvas id="stationChart" height="200"></canvas>
+  </div>
+  <div class="card">
+    <h3>每日订单趋势（近 7 天）</h3>
+    <canvas id="trendChart" height="200"></canvas>
+  </div>
+</div>
+
+<div class="card">
+  <h3>信用概览</h3>
+  <div class="kv inline">
+    <div><b>注册用户</b>{{ stats.users }}</div>
+    <div><b>高信用（≥90）</b>{{ stats.high_credit }}</div>
+    <div><b>低信用（&lt;60）</b>{{ stats.low_credit }}</div>
+    <div><b>累计订单</b>{{ stats.total }}</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const station = new Chart(document.getElementById('stationChart'), {
+  type: 'bar',
+  data: { labels: {{ station_labels | tojson }}, datasets: [{ label: '订单量', data: {{ station_counts | tojson }}, backgroundColor: '#2e75b6' }] },
+  options: { plugins: { legend: { display: false } } }
+});
+const trend = new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: { labels: {{ trend.labels | tojson }}, datasets: [{ label: '订单', data: {{ trend.counts | tojson }}, borderColor: '#ff7a3c', tension: 0.3, fill: false }] },
+  options: { plugins: { legend: { display: false } } }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}登录{% endblock %}
+{% block content %}
+<div class="auth-box">
+  <h1>登录</h1>
+  <form method="post">
+    <label>学号 / 邮箱</label>
+    <input type="text" name="account" required>
+    <label>密码</label>
+    <input type="password" name="password" required>
+    <button class="btn primary full" type="submit">登录</button>
+  </form>
+  <p class="hint">演示账号：学号 <b>20240001</b>（张三）/ <b>20240002</b>（李四），密码 <b>123456</b>；管理员 <b>admin</b> / <b>admin123</b></p>
+  <p class="hint">还没有账号？<a href="/register">去注册</a></p>
+</div>
+{% endblock %}

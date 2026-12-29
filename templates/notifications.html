@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}站内通知{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>🔔 站内通知</h1>
+  {% if notifications %}
+  <form method="post" action="/notifications/clear" style="margin:0;">
+    <button class="btn danger small" type="submit" onclick="return confirm('确定清空全部通知？此操作不可恢复。')">清空全部</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  {% if not notifications %}<div class="empty">暂无通知</div>{% endif %}
+  {% for n in notifications %}
+  <div class="notif">
+    <div style="flex:1;">
+      <div class="n-title">{{ n.title }}</div>
+      {% if n.body %}<div class="muted" style="margin-top:3px;">{{ n.body }}</div>{% endif %}
+      <div class="n-time">{{ n.created_at | dt }}</div>
+    </div>
+    {% if n.link %}<a class="btn small" href="{{ n.link }}">查看</a>{% endif %}
+    <form method="post" action="/notifications/{{ n.id }}/delete" style="margin:0;">
+      <button class="btn small" type="submit" title="删除这条">删除</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% include "_pager.html" %}
+{% endblock %}

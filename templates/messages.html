@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}消息{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>💬 留言聚合</h1>
+  <p class="muted">汇总你参与的所有订单沟通，按最近一条留言时间排序。</p>
+</div>
+
+{% if not conversations %}
+  <div class="empty">暂无留言，去订单详情页和对方沟通吧～</div>
+{% endif %}
+
+<div class="grid">
+  {% for c in conversations %}
+  <div class="card">
+    <div class="card-head">
+      <span class="mono">{{ c.order_no }}</span>
+      <span class="badge status">{{ STATUS_CN[c.status] }}</span>
+      {% if c.unread_count %}<span class="badge unread">{{ c.unread_count }} 条未读</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <p><b>{{ c.item or '（未写物品）' }}</b></p>
+      <p class="muted">最新：{{ c.sender_name }} · {{ c.created_at | dt }}</p>
+      <p>{{ c.body }}</p>
+    </div>
+    <div class="card-actions">
+      <a class="btn" href="/order/{{ c.id }}">进入订单沟通</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include "_pager.html" %}
+{% endblock %}

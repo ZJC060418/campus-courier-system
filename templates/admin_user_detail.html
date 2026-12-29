@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}用户详情{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>用户详情</h1>
+  <a class="btn" href="/admin/users">← 返回用户列表</a>
+</div>
+
+<div class="card">
+  <h3>基本信息 / 联系方式</h3>
+  <div class="kv">
+    <div><b>学号</b><span class="mono">{{ u.student_id }}</span></div>
+    <div><b>姓名</b>{{ u.name }}</div>
+    <div><b>邮箱</b><span class="mono">{{ u.email }}</span></div>
+    <div><b>手机号</b><span class="mono">{{ u.phone or '未填写' }}</span></div>
+    <div><b>信用分</b>{{ u.credit_score }} 分（{{ LEVEL_CN[credit_level(u.credit_score)] }}）</div>
+    <div><b>注册时间</b>{{ u.created_at | dt }}</div>
+    {% if u.restricted_until and u.restricted_until > now_ts() %}
+      <div><b>限制接单至</b>{{ u.restricted_until | dt }}</div>
+    {% endif %}
+    <div><b>接单上限</b>{% if u.accept_limit is not none %}{{ u.accept_limit }} 单（管理员单独设置）{% else %}默认规则（信用≥90 → 4 单，否则 2 单）{% endif %}</div>
+  </div>
+  <form method="post" action="/admin/users/{{ u.id }}/limit" class="inline-form" style="margin-top:8px">
+    <input type="number" name="accept_limit" min="1" max="20" placeholder="单独设置接单上限" style="width:180px">
+    <button class="btn small" type="submit">设置上限</button>
+  </form>
+  <p class="muted">留空并提交可恢复默认规则（信用≥90 → 4 单，否则 2 单）。</p>
+</div>
+
+<div class="card">
+  <h3>信用记录</h3>
+  {% if credit_logs %}
+  <table class="table">
+    <tr><th>变动</th><th>类型</th><th>原因</th><th>订单</th><th>时间</th></tr>
+    {% for l in credit_logs[:20] %}
+    <tr>
+      <td class="{{ 'pos' if l.change > 0 else 'neg' if l.change < 0 else '' }}">{{ '%+d'|format(l.change) }}</td>
+      <td>{{ l.category or '其他' }}</td>
+      <td>{{ l.reason }}</td>
+      <td class="mono">{% if l.order_id %}<a href="/order/{{ l.order_id }}">#{{ l.order_id }}</a>{% else %}—{% endif %}</td>
+      <td>{{ l.created_at | dt }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">暂无信用记录</p>{% endif %}
+</div>
+
+<div class="card">
+  <h3>发布的订单（{{ published|length }}）</h3>
+  {% if published %}
+  <table class="table">
+    <tr><th>订单号</th><th>站点</th><th>物品</th><th>协商酬劳</th><th>状态</th><th>发布时间</th></tr>
+    {% for o in published %}
+    <tr>
+      <td class="mono"><a href="/order/{{ o.id }}">{{ o.order_no }}</a></td>
+      <td>{{ o.station_name }}</td>
+      <td>{{ o.item or '—' }}</td>
+      <td>¥{{ o.reward }}</td>
+      <td><span class="badge status">{{ STATUS_CN[o.status] }}</span></td>
+      <td>{{ o.created_at | dt }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">暂无发布记录</p>{% endif %}
+</div>
+
+<div class="card">
+  <h3>接的订单（{{ accepted|length }}）</h3>
+  {% if accepted %}
+  <table class="table">
+    <tr><th>订单号</th><th>站点</th><th>物品</th><th>协商酬劳</th><th>状态</th><th>接单时间</th></tr>
+    {% for o in accepted %}
+    <tr>
+      <td class="mono"><a href="/order/{{ o.id }}">{{ o.order_no }}</a></td>
+      <td>{{ o.station_name }}</td>
+      <td>{{ o.item or '—' }}</td>
+      <td>¥{{ o.reward }}</td>
+      <td><span class="badge status">{{ STATUS_CN[o.status] }}</span></td>
+      <td>{{ (o.accepted_at or o.created_at) | dt }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">暂无接单记录</p>{% endif %}
+</div>
+{% endblock %}

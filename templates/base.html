@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f4e79">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='icon-192.png') }}">
+  <title>{% block title %}校园快递代取管理系统{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<nav class="navbar">
+  <a class="brand" href="/">📦 校园快递代取</a>
+  <div class="nav-links">
+    <a href="/">订单大厅</a>
+    {% if u %}
+      {% if u.role == 'user' %}
+        <a class="assistant" href="/chat">💬 智能助手</a>
+        <a href="/publish">发布需求</a>
+        <a href="/my_orders">我发布的</a>
+        <a href="/my_tasks">我接的单</a>
+        <a href="/messages">消息</a>
+      {% else %}
+        <a href="/admin">📊 管理端</a>
+      {% endif %}
+      <a href="/notifications">🔔 通知<span id="unread-badge" class="unread-badge" {% if not unread %}style="display:none"{% endif %}>{{ unread }}</span></a>
+      <a class="user" href="/profile">{% if u.role == 'admin' %}管理员{% else %}{{ u.name }} · {{ u.credit_score }}分{% endif %}</a>
+      <a href="/logout">退出</a>
+    {% else %}
+      <a href="/login">登录</a>
+      <a href="/register">注册</a>
+    {% endif %}
+  </div>
+</nav>
+
+<main class="container">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}
+      <div class="flash {{ cat }}">{{ m }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer">校园快递代取管理系统 · 课程项目</footer>
+<script>
+// CSRF：所有 POST 表单提交前自动注入会话 token
+(function () {
+  var el = document.querySelector('meta[name="csrf-token"]');
+  if (!el) return;
+  var token = el.getAttribute('content');
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f || f.method.toLowerCase() !== 'post') return;
+    var existing = f.querySelector('input[name="csrf_token"]');
+    if (existing) { existing.value = token; }
+    else {
+      var i = document.createElement('input');
+      i.type = 'hidden';
+      i.name = 'csrf_token';
+      i.value = token;
+      f.appendChild(i);
+    }
+  });
+})();
+{% if u %}
+// 通知角标实时刷新：每 30 秒拉取未读数，无需手动刷新页面
+(function () {
+  var badge = document.getElementById('unread-badge');
+  if (!badge) return;
+  function refresh() {
+    fetch('/api/unread', {credentials: 'same-origin'})
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (typeof d.unread !== 'number') return;
+        badge.textContent = d.unread;
+        badge.style.display = d.unread > 0 ? '' : 'none';
+      })
+      .catch(function () {});
+  }
+  setInterval(refresh, 30000);
+})();
+{% endif %}
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

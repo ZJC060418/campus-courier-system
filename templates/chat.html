@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}智能助手{% endblock %}
+{% block content %}
+<div class="chat-wrap">
+  <div class="chat-head">
+    <h1>💬 智能助手</h1>
+    <form method="post">
+      <button class="btn small" type="submit" name="action" value="reset">新对话</button>
+    </form>
+  </div>
+
+  <div class="chat-log" id="chatlog">
+    {% if not history %}
+      <div class="msg bot"><div class="bubble">你好，我是智能代取助手 🤖<br>用自然语言就能下单、接单、查订单。<br>输入「帮助」看看我能做什么～</div></div>
+    {% endif %}
+    {% for m in history %}
+      <div class="msg {{ m.role }}"><div class="bubble">{{ m.text }}</div></div>
+    {% endfor %}
+  </div>
+
+  <form class="chat-input" method="post" autocomplete="off">
+    <input type="text" name="msg" placeholder="例如：帮我发个单，9号楼后菜鸟驿站，取件码 8-3-1010，3 元" autofocus>
+    <button class="btn primary" type="submit">发送</button>
+  </form>
+</div>
+<script>document.getElementById('chatlog').scrollTop = 1e9;</script>
+{% endblock %}

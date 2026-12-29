@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}用户信用{% endblock %}
+{% block content %}
+<div class="page-head"><h1>用户信用分层</h1></div>
+<table class="table">
+  <tr><th>学号</th><th>姓名</th><th>邮箱（联系方式）</th><th>信用分</th><th>等级</th><th>注册时间</th><th>操作</th></tr>
+  {% for us in users %}
+  <tr>
+    <td class="mono">{{ us.student_id }}</td>
+    <td>{{ us.name }}</td>
+    <td class="mono">{{ us.email }}</td>
+    <td class="{{ 'pos' if us.credit_score >= 90 else 'neg' }}">{{ us.credit_score }}</td>
+    <td><span class="badge status">{{ LEVEL_CN[credit_level(us.credit_score)] }}</span></td>
+    <td>{{ us.created_at | dt }}</td>
+    <td><a class="btn small" href="/admin/users/{{ us.id }}">详情</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% include "_pager.html" %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ u.name }} 的主页{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ u.name }} 的主页</h1>
+  <a class="btn" href="/">← 返回大厅</a>
+</div>
+
+<div class="card">
+  <div class="kv">
+    <div><b>姓名</b>{{ u.name }}</div>
+    <div><b>信用分</b>{{ u.credit_score }} 分（{{ LEVEL_CN[credit_level(u.credit_score)] }}）</div>
+    <div><b>注册时间</b>{{ u.created_at | dt }}</div>
+    <div><b>发布需求</b>{{ published }} 单</div>
+    <div><b>代取完成</b>{{ completed }} 单</div>
+    <div><b>收到评价</b>{{ review_count }} 条 · 平均
+      {% if review_count %}{{ '★' * (avg|round|int) }}{{ '☆' * (5 - avg|round|int) }} {{ avg }} 分{% else %}暂无{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>收到的评价</h3>
+  {% if not reviews %}
+    <p class="muted">还没有人评价过 TA。</p>
+  {% else %}
+    {% for r in reviews %}
+      <div class="review">
+        <span class="stars">{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</span>
+        <span>{{ r.comment or '（无文字）' }}</span>
+        <span class="muted">— 匿名用户 · 订单 <a href="/order/{{ r.order_id }}">{{ r.order_no }}</a> · {{ r.created_at | dt }}</span>
+        {% if u and u.role == 'admin' %}
+          <form method="post" action="/admin/reviews/{{ r.id }}/delete" style="display:inline">
+            <button class="btn small danger" type="submit" onclick="return confirm('删除该恶意评价？此操作记入审计日志。')">删除</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}
