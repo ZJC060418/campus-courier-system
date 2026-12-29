@@ -170,8 +170,10 @@ def uploaded_file(filename):
             ),
             query_one(
                 g.db,
-                "SELECT 1 FROM review_appeals WHERE evidence=? AND appellant_id=?",
-                (filename, u["id"]),
+                "SELECT 1 FROM settlements "
+                "WHERE (payer_image=? OR courier_image=?) "
+                "AND (payer_id=? OR courier_id=?)",
+                (filename, filename, u["id"], u["id"]),
             ),
         ))
         if not allowed:

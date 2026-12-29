@@ -71,6 +71,8 @@ python app.py
 python -m unittest discover -s tests -v
 ```
 
+当前包含 14 个自动化测试，覆盖订单并发接单、状态流转、超时提醒与释放、信用分扣减与违约限制、评价幂等、上传凭证权限、CSRF 和规则式聊天查询。
+
 ## 数据与隐私
 
 - `data.db`、`uploads/`、`.env` 和缓存目录均不进入版本控制。
